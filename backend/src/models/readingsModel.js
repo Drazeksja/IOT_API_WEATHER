@@ -13,15 +13,22 @@ function normalize(row) {
 }
 
 export const ReadingsModel = {
-  async list() {
-    const { data, error } = await supabase
+  async list(options = {}) {
+    const { limit = 100, offset = 0 } = options;
+    
+    let query = supabase
       .from(TABLE)
-      .select("id, temperature, threshold_value, recorded_at")
+      .select("id, temperature, threshold_value, recorded_at", { count: "exact" })
       .order("recorded_at", { ascending: false })
-      .limit(100);
+      .range(offset, offset + limit - 1);
+
+    const { data, error, count } = await query;
 
     if (error) throw error;
-    return data.map(normalize);
+    return {
+      data: data.map(normalize),
+      total: count ?? 0,
+    };
   },
 
   async latest() {
